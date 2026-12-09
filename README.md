@@ -264,3 +264,9 @@ reference/ferrari-288-gto/      a worked example
 
 `AGENT_PROMPT.md`, `AGENT_UPLOAD.md` and the reference scripts mention paths on the author's machine
 (`~/Projects/...`, disc images, game builds) and the author's account: change them to your own.
+
+## License
+
+Car Mod Kit is free software under the GNU Lesser General Public License, version 3 or (at your option) any later
+version, like GT Mod Manager. See [LICENSE](LICENSE); the LGPL builds on the GNU General Public License, version 3,
+in [COPYING](COPYING). Mods you make with the kit are yours: their licence comes from the models they use.
