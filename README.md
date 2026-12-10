@@ -11,6 +11,8 @@ Turn a 3D car model (glTF/GLB, FBX, Blender...) into a working car mod for
 | [`AGENT_PROMPT.md`](AGENT_PROMPT.md) | A step-by-step recipe for making a car mod for both games. Written so you can paste it into an AI coding agent (Claude Code or similar) with the model's path filled in, and just as usable as a checklist by hand. |
 | [`AGENT_UPLOAD.md`](AGENT_UPLOAD.md) | The upload rules the recipe's agent follows. |
 | [`reference/ferrari-288-gto/`](reference/ferrari-288-gto) | A complete worked example: the scripts that turned a Ferrari 288 GTO model into both mods (inspect, textures, convert, lamps, package, screenshots, upload) and its finished car file. Copy and adapt these instead of starting from scratch. |
+| [`docs/BUILD_PROCESS.md`](docs/BUILD_PROCESS.md) | What each reference script does in detail: measurements, material and alpha rules, the AO bake, lamp strings, packaging, screenshots. |
+| [`docs/GT3R_VS_GT4R.md`](docs/GT3R_VS_GT4R.md) | How a GT3R mod differs from a GT4R mod, with the car-file and maker-file differences side by side. |
 | [`gtmods_upload.py`](gtmods_upload.py) | A command-line uploader for gtmods.site. It does what the site's own upload form does, through the same API, with only Python's standard library. |
 
 Cars made with it include a Ford GT Heritage Edition, a De Tomaso Pantera GTS, a Hoonigan Escort Cosworth,
@@ -248,6 +250,8 @@ other game.
 
 ```
 README.md                       this guide
+docs/BUILD_PROCESS.md           the build process, script by script
+docs/GT3R_VS_GT4R.md            GT3R vs GT4R differences
 AGENT_PROMPT.md                 the recipe (for an AI agent, or by hand)
 AGENT_UPLOAD.md                 the upload rules the recipe's agent follows
 gtmods_upload.py                the gtmods.site uploader
@@ -259,7 +263,7 @@ reference/ferrari-288-gto/      a worked example
   package.py                    car files, mod.ini, README, makers and ZIPs for both games
   shots.sh                      screenshots in both games, by day and night
   upload.sh                     upload both ZIPs to gtmods.site
-  example-car.ini               the finished GT3R car file
+  example-car.ini               the finished GT4R car file (GT3R's differs only in category = production)
 ```
 
 `AGENT_PROMPT.md`, `AGENT_UPLOAD.md` and the reference scripts mention paths on the author's machine
