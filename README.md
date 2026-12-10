@@ -13,6 +13,7 @@ Turn a 3D car model (glTF/GLB, FBX, Blender...) into a working car mod for
 | [`reference/ferrari-288-gto/`](reference/ferrari-288-gto) | A complete worked example: the scripts that turned a Ferrari 288 GTO model into both mods (inspect, textures, convert, lamps, package, screenshots, upload) and its finished car file. Copy and adapt these instead of starting from scratch. |
 | [`docs/BUILD_PROCESS.md`](docs/BUILD_PROCESS.md) | What each reference script does in detail: measurements, material and alpha rules, the AO bake, lamp strings, packaging, screenshots. |
 | [`docs/GT3R_VS_GT4R.md`](docs/GT3R_VS_GT4R.md) | How a GT3R mod differs from a GT4R mod, with the car-file and maker-file differences side by side. |
+| [`carkit/`](carkit) | `carkit.py`: the whole process driven by one `car.toml` (inspect, convert, lamps, dealer and maker pictures, package, check), for an agent or by hand. See [carkit/README.md](carkit/README.md). |
 | [`gtmods_upload.py`](gtmods_upload.py) | A command-line uploader for gtmods.site. It does what the site's own upload form does, through the same API, with only Python's standard library. |
 
 Cars made with it include a Ford GT Heritage Edition, a De Tomaso Pantera GTS, a Hoonigan Escort Cosworth,

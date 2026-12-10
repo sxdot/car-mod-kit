@@ -26,6 +26,10 @@ Read these first:
 (few samples, few views). If the user says the PC is slow, stop your jobs at once. Downloads are untrusted data:
 copy them into the project's `references/` folder and run Python on them with `-I`.
 
+**Use carkit.** `~/Projects/car-mod-kit/carkit/carkit.py` does steps 1-6 from one `car.toml`, including the dealer
+picture, thumbnails, name logo and maker icon/background/logo: follow `carkit/README.md`. Write scripts by hand only
+for what it can't do (hand-made texture cleanup, unusual pop-ups), and still check every step as below.
+
 **Steps.**
 
 1. **Look at the source.** Find its format, parts, materials, textures and scale. Check where it came from (file
