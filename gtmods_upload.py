@@ -76,11 +76,17 @@ def cmd_whoami(a):
 
 def own_mod_id(session, game, name):
     """The mod's id among the signed-in account's own submissions (only its uploader can add a version)."""
-    status, out, _ = request('GET', '/api/v1/me/submissions', session=session)
-    rows = out if isinstance(out, list) else next((v for v in (out or {}).values() if isinstance(v, list)), [])
-    for r in rows:
-        if r.get('game') == game and r.get('name') == name:
-            return r['mod_id']
+    path = '/api/v1/me/submissions'
+    for _ in range(200):  # the list comes in pages, newest first; 'next' is the cursor for the page after
+        status, out, _ = request('GET', path, session=session)
+        rows = out if isinstance(out, list) else next((v for v in (out or {}).values() if isinstance(v, list)), [])
+        for r in rows:
+            if r.get('game') == game and r.get('name') == name:
+                return r['mod_id']
+        nxt = out.get('next') if isinstance(out, dict) else None
+        if not nxt or not rows:
+            break
+        path = f'/api/v1/me/submissions?before={nxt}'
     sys.exit(f'{game} mod "{name}" exists but is not among this account\'s uploads: choose another --slug')
 
 
