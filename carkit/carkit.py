@@ -574,9 +574,11 @@ def cmd_package(a):
 def cmd_check(a):
     R, s = load(a.project)
     t = s.get('tools', {})
-    home = Path.home() / 'Projects/F40-LBWorks/work'
-    gt3tool = Path(t.get('gt3tool', home / 'build-gt3r/gt3tool')).expanduser()
-    gt4tool = Path(t.get('gt4tool', home / 'build-gt4r/gt4tool')).expanduser()
+    # this machine's: the newest upstream nightly of each game, unpacked in test-builds/upstream-nightlies/<game>/ with a
+    # `current` link to it (gh release download nightly -R matt-pulsipher/GT3-revisited / GT4-revisited)
+    home = Path.home() / 'Projects/test-builds/upstream-nightlies'
+    gt3tool = Path(t.get('gt3tool', home / 'gt3r/current/bin/gt3tool')).expanduser()
+    gt4tool = Path(t.get('gt4tool', home / 'gt4r/current/bin/gt4tool')).expanduser()
     iso3 = Path(t.get('iso3', os.environ.get('GT3_ISO', Path.home() / 'Games/Gran Turismo 3 - A-Spec (USA) (v1.10)/Gran Turismo 3 - A-Spec (USA) (v1.10).iso'))).expanduser()
     iso4 = Path(t.get('iso4', os.environ.get('GT4_ISO', Path.home() / 'Downloads/Compressed/Gran Turismo 4 (USA, Canada) (v1.01).iso'))).expanduser()
     ok = True
