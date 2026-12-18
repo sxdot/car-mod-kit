@@ -218,9 +218,12 @@ for o in list(sc.objects):
         src = o['src']
     slots = list(o.data.materials) or [None]
     new = [material_for(src, s) for s in slots]
-    o.data.materials.clear()
-    for m in new:
-        o.data.materials.append(m)
+    if o.data.materials:
+        # in place: materials.clear() sets every face back to the first slot (multi-material meshes lost the rest)
+        for i, m in enumerate(new):
+            o.data.materials[i] = m
+    else:
+        o.data.materials.append(new[0])
 
 # ------------------------------------------------------------------ textures: PNG, at most max_texture px, packed
 MAXT = int(S.get('max_texture', 2048))
