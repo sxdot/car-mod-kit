@@ -546,10 +546,13 @@ def cmd_package(a):
         readme = cr.get('readme', P['title'])
         if game == 'gt4r' and wp != p:
             readme += f'\nGT4R needs BOTH {p.name} and {wp.name} enabled.\n'
-        for q, nm in ((p, P['title']), (wp, P['title'] + ' rims')):
+        # GT3R keeps the rim in the car's own folder (wp == p): only one mod.ini, named for the car
+        for q, nm in ((p, P['title']),) + (((wp, P['title'] + ' rims'),) if wp != p else ()):
             q.joinpath('mod.ini').write_text(ini([('mod', dict(name=nm, version=cr.get('version', '1.0'), author=cr.get('author', 'sxdot'),
                                                                description=cr.get('description', P['title']), priority=10))]))
             q.joinpath('README.txt').write_text(readme)
+            for f in cr.get('files', []):   # [credits] files: e.g. a model site's own readme that must travel with it
+                shutil.copy2(R / f, q / Path(f).name)
         if wp != p and not any((wp / 'models').iterdir()):
             shutil.rmtree(wp)
         z = R / 'dist' / f'{re.sub(r"[^A-Za-z0-9]+", "_", P["title"]).strip("_")}_{game.upper()}.zip'

@@ -37,6 +37,8 @@ python3 -I $K check    ~/Projects/Maker-Model-Year
      and any other) go into `cars/<label>.ini` unchanged; `[gt3r.car]` / `[gt4r.car]` give each game its category and
      donor.
    - `[maker]` (`gt3r = true` when GT3 has no dealer for the maker), `[wheel]`, `[credits]`, `[pictures]`.
+     `[credits] files = ["references/site_readme.txt"]` copies files that must travel with the model (a model site's
+     own readme) into every mod folder.
 4. **prepare** converts the model: body, night body (when parts rotate) and rim glb files in `work/`, PNG textures,
    the AO paint bake. Read its output. `problems` must be empty and every material's role right. The car's length,
    width and height are checked against `[body]` (more than 4% off: wrong wheelbase or wrong regexes).
