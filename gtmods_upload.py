@@ -45,7 +45,7 @@ def request(method, path, body=None, headers=None, session=None, timeout=60):
 def saved_session():
     if not SESSION.exists():
         sys.exit(f'No saved session: the person runs  python3 -I {sys.argv[0]} login  in a terminal first.')
-    return SESSION.read_text().strip()
+    return SESSION.read_text(encoding='utf-8').strip()
 
 
 def whoami(session):
@@ -65,7 +65,7 @@ def cmd_login(a):
     if status != 200 or COOKIE not in cookies:
         sys.exit(f'Login failed (HTTP {status}): {out.get("error") if isinstance(out, dict) else out}')
     SESSION.parent.mkdir(parents=True, exist_ok=True)
-    SESSION.touch(mode=0o600); SESSION.chmod(0o600); SESSION.write_text(cookies[COOKIE])
+    SESSION.touch(mode=0o600); SESSION.chmod(0o600); SESSION.write_text(cookies[COOKIE], encoding='utf-8')
     print('Signed in as', whoami(cookies[COOKIE]).get('username'), '- session saved to', SESSION)
 
 
