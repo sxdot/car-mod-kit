@@ -18,10 +18,14 @@ elif ext == '.obj':
     bpy.ops.wm.obj_import(filepath=str(src), use_split_groups=True)
 elif ext == '.dae':
     bpy.ops.wm.collada_import(filepath=str(src))
+elif ext == '.kn5':  # Assetto Corsa
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    import kn5_source
+    kn5_source.load(src)
 elif ext == '.blend':
     bpy.ops.wm.open_mainfile(filepath=str(src))
 else:
-    raise SystemExit(f'carkit: {ext} not supported (glb, gltf, fbx, obj, dae, blend)')
+    raise SystemExit(f'carkit: {ext} not supported (glb, gltf, fbx, obj, dae, kn5, blend)')
 sc = bpy.context.scene
 
 rows, allp = [], []

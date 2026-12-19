@@ -55,7 +55,7 @@ wheels = []
 for k, g in conv['hubs_gltf'].items():
     hub = gl2bl(g); tr = conv['tyre_radius_m'][k]; tw = conv['tyre_width_m'][k]
     left = hub.x > 0
-    rr = rim_r or tr * 0.65
+    rr = (rim_r.get(k) if isinstance(rim_r, dict) else rim_r) or tr * 0.65  # one radius, or one per wheel
     if conv['files'].get('rim'):
         objs = imp(W / conv['files']['rim'])
         root = [o for o in objs if o.parent is None]

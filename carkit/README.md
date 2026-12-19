@@ -13,6 +13,7 @@ python3 -I $K init     ~/Projects/Maker-Model-Year --source ~/Downloads/model.gl
 python3 -I $K inspect  ~/Projects/Maker-Model-Year
 python3 -I $K prepare  ~/Projects/Maker-Model-Year
 python3 -I $K lamps    ~/Projects/Maker-Model-Year
+python3 -I $K curve    ~/Projects/Maker-Model-Year   # torque curve and top speed, after a first package
 python3 -I $K pictures ~/Projects/Maker-Model-Year   # --no-render to remake them from the last renders
 python3 -I $K package  ~/Projects/Maker-Model-Year
 python3 -I $K check    ~/Projects/Maker-Model-Year
@@ -22,6 +23,10 @@ python3 -I $K check    ~/Projects/Maker-Model-Year
 
 1. **init** copies the source model into `references/` and writes a `car.toml` template. Copy the whole model folder
    (OBJ + MTL + textures) into `references/` first when the model has side files.
+   Assetto Corsa cars: give the car's main `.kn5` (the biggest one, not `collider.kn5` or a `_lod_b`). Needs the
+   [KN5 Tools](https://extensions.blender.org/add-ons/kn5-blender-tools/) extension installed in Blender; carkit
+   switches it on itself. The nose is normally at `-y`. Wheel parts are named `WHEEL_LF/<mesh>`; put blurred rims
+   (`rim_blur`) in `[source.parts] delete`. Paint takes the colour in the `.kn5`, not the `skins/` folder's.
 2. **inspect** lists every object, material and texture (`work/inspection.json`) and renders `work/inspect/views.png`
    (top, from -Y, from +Y, from +X). Use the pictures to set `[source] front` (the side the nose points to). Check
    the licence (`asset` for glTF) and stop if the model looks ripped from a game.
@@ -44,7 +49,25 @@ python3 -I $K check    ~/Projects/Maker-Model-Year
    width and height are checked against `[body]` (more than 4% off: wrong wheelbase or wrong regexes).
 5. **lamps** lists the lamp pieces on the body (glTF frame) and suggests `[[lamps.head]]`, `[[lamps.tail]]` and
    `[[lamps.brake]]` blocks. Paste them into `car.toml` and trim them (left side only; `mirror = true` is the default).
-   `raw = "..."` takes a ready-made lamp string.
+   `raw = "..."` takes a ready-made lamp string. Round hollow pieces are suggested as rings, long thin ones as strips,
+   and pieces named `drl` / `running` / `daytime` / `marker` / `position` as glowing tail lamps. A block's keys:
+
+   | Key | Meaning |
+   |---|---|
+   | `at`, `faces`, `color`, `power` | the lamp points (glTF frame), the way they face, colour, beam narrowness (0..32) |
+   | `scale = 0.6` / `scale = [0.35, 0.08]` | one size, or wide and high (thin bars for rings and strips) |
+   | `across = [x, y, z]` | the way the lamp's width lies (mirrored with the point) |
+   | `test = 0.04`, `fade = true`, `mirror = false` | test point offset (m) along `faces`; brake fade; no right-hand copy |
+   | `ring = 0.09` / `ring = [0.09, 16]` | a ring of bars (3..32, 12 by default) of that radius round each point, square to `faces`: halo rings, round tail lamps |
+   | `expand = true` | with `ring`: carkit writes the bars out itself, as plain lamps any build reads |
+   | `strip = 8` | 8 lamps evenly along the line through the `at` points (2 or more: a polyline can bend), each lying along it: LED bars, running lights |
+   | `glow = true` | a tail lamp drawn with the glow, not the faint halo only: side markers, DRLs (`[[lamps.tail]]` only) |
+
+   Each list holds at most 32 lamps, a ring's bars and a strip's lamps each counted. `ring` and `glow` need a build
+   with GT3R's ring lamps (sxdot/GT3-revisited `ring-lamps`, PR #705; GT4R through its engine): an older build refuses
+   the whole car. `[[gt3r.lamps.<list>]]` / `[[gt4r.lamps.<list>]]` replace a list for one game, e.g. `expand = true`
+   rings and no `glow` for a game whose release lacks them. `check` uses the ring-lamps test build of gt3tool when
+   the car needs it and skips a tool that predates them.
 6. **pictures** renders the car with its own rims (Cycles, 4 threads, about 3 minutes) and makes:
 
    | Picture | GT3R | GT4R |
@@ -56,7 +79,13 @@ python3 -I $K check    ~/Projects/Maker-Model-Year
    | maker background | 640×448 (side view, dimmed, maker name) | (GT4R uses its country's) |
    | maker logo | 475×190 | 378×135 |
 
-   The maker icon and logo use `[maker] logo` artwork when it is given; otherwise the maker's name is drawn in text.
+   Give a new maker a badge: `[maker] emblem = "references/<maker>_emblem.png"`, cut out on transparency, about 600 px
+   high or more. carkit then makes the dealer art the way each game's own dealers look. GT3R: the badge on a flat grey
+   tile, the lettering with the badge to its right, and the car in black and green behind. GT4R: the badge alone with a
+   soft shadow. Options: `wordmark` (the lettering; `false` for the badge alone), `wordmark_font` (a font file),
+   `wordmark_stretch`, `wordmark_color`, `backdrop_zoom`, `backdrop_at = [x, y]`, and `gt3r_name` / `gt4r_name` (GT3's
+   dealers are named in capitals). `[maker] logo` is finished artwork used as it is; with neither, the name is drawn as
+   text. Check the emblem's licence as you would the model's.
    **Look at `work/pictures/sheet.png`** before going on. `[pictures] paint`, `yaw`, `floor` and `backdrop` change
    the look. `--no-render` only remakes the sizes.
 7. **package** builds `gt3r/` and `gt4r/` (car, wheels pack for GT4R, maker, images, mod.ini, README) and the ZIPs
@@ -67,11 +96,48 @@ python3 -I $K check    ~/Projects/Maker-Model-Year
 Then do in-game screenshots (the per-car `tools/shots.sh`, as in `../reference/ferrari-288-gto/shots.sh`) and the
 upload (`../AGENT_UPLOAD.md`). carkit does not take in-game screenshots or upload.
 
+## Torque curve and top speed
+
+`carkit.py curve <project> [--write]` turns the real car's published figures into `[powertrain] curve`, and fits the drag
+to its real top speed. Run `package` once first: the fit needs the packaged GT3R mod. Without `--write` it only prints.
+
+```toml
+[engine]
+power_ps = 770            # or power_hp, power_kw
+power_rpm = 8500
+torque_nm = 690
+torque_rpm = 5500
+# plateau_to_rpm = 5000   # a turbo engine: the last rpm of its flat torque
+redline_rpm = 8600
+idle_rpm = 850
+shape = "na"              # the rise below the torque peak: na | turbo | supercharged
+# like = "gt4:vanquish_04" # ... or that of an engine on your own disc (gt3:<label> / gt4:<label>)
+# frontal_area_m2 = 2.0   # default: 0.84 x width x height (an estimate)
+[reference]
+top_speed_kmh = 350
+```
+
+- The curve passes exactly through both published peaks, and power peaks at `power_rpm`. Below the torque peak it is an
+  **estimate** from the usual shape of that kind of engine. With a dyno chart, give `curve = "rpm:Nm ..."` or
+  `power_curve = "rpm:value ..."` with `power_unit = "ps" | "hp" | "kw"` instead; `scale_to_nm` scales either.
+- The gear table shows which gears can reach the top speed before the limiter. If none can, check the ratios.
+- The drag coefficient is the one that gives the real top speed in GT3's own test (`gt3tool modcar`). It is a fit, not
+  the car's published Cd.
+- **GT4R needs its own drag**: the same car ran 365 km/h there at GT3R's 350. gt4tool has no top-speed test, so read
+  GT4R's speedometer on its test course (`GT4R_RACE="course=testcourse,car=<label>,cars=1,ai=1,drive=auto,start=none,skip=6600"`)
+  and run `curve --gt4r-kmh <speed> --write`, which corrects `[gt4r.body] cd`. Package and measure again.
+
+`torquecurve.py` also works on its own (`make`, `scale`, `power`, `stats`; `--help`). The unit factors, the scaler, the
+power conversion and the games' limits follow Silentwarior112's
+[GT-TorqueCurveTool](https://github.com/Silentwarior112/GT-TorqueCurveTool) spreadsheets.
+
 ## Files
 
 ```
 carkit.py                    the command line
+torquecurve.py               engine curves from real figures
 blender/inspect_model.py     import, list, four views
+blender/kn5_source.py       Assetto Corsa .kn5 import, used by inspect
 blender/prepare_body.py      convert: frame, scale, wheels, rim, materials, textures, AO bake, export
 blender/render_pictures.py   studio, cut-out and side renders for the pictures
 ```
