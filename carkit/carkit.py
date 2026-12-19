@@ -20,8 +20,47 @@ KIT = Path(__file__).resolve().parent
 sys.path.insert(0, str(KIT))   # python3 -I leaves the script's folder out
 import torquecurve as tc
 
-BLENDER = os.environ.get('BLENDER', 'blender')
-LOW = ['nice', '-n', '19', 'ionice', '-c', '3']
+WINDOWS = os.name == 'nt'
+EXE = '.exe' if WINDOWS else ''
+for _f in (sys.stdout, sys.stderr):   # a Windows console or pipe may not take every character carkit prints
+    _f.reconfigure(errors='replace')
+
+
+def find_blender():
+    """$BLENDER, else blender on the PATH, else (Windows) the newest one installed under Program Files or Steam."""
+    if os.environ.get('BLENDER'):
+        return os.environ['BLENDER']
+    if shutil.which('blender'):
+        return shutil.which('blender')
+    if WINDOWS:
+        found = []
+        for root in {os.environ.get('ProgramFiles', r'C:\Program Files'), os.environ.get('ProgramW6432', r'C:\Program Files')}:
+            found += Path(root, 'Blender Foundation').glob('Blender*/blender.exe')
+        found += Path(os.environ.get('ProgramFiles(x86)', r'C:\Program Files (x86)'), 'Steam/steamapps/common/Blender').glob('blender.exe')
+        if found:
+            ver = lambda f: [int(x) for x in re.findall(r'\d+', f.parent.name)] or [0]
+            return str(max(found, key=ver))
+    return 'blender'
+
+
+BLENDER = find_blender()
+LOW = ['nice', '-n', '19', 'ionice', '-c', '3']   # Linux: lowest CPU and disk priority
+
+
+def run(cmd, timeout, **kw):
+    """Run a tool with a time limit. On Linux at the lowest priority (nice / ionice) under timeout; elsewhere (Windows,
+    macOS) at normal priority, with Python's own time limit. A run that takes too long ends with code 124, as timeout's does."""
+    if kw.get('text') or kw.get('capture_output'):
+        kw.setdefault('encoding', 'utf-8'); kw.setdefault('errors', 'replace')
+    cmd = [str(c) for c in cmd]
+    if sys.platform.startswith('linux') and shutil.which('nice') and shutil.which('ionice') and shutil.which('timeout'):
+        return subprocess.run(LOW + ['timeout', str(timeout)] + cmd, **kw)
+    try:
+        return subprocess.run(cmd, timeout=timeout, **kw)
+    except subprocess.TimeoutExpired as e:
+        out = e.stdout.decode('utf-8', 'replace') if isinstance(e.stdout, bytes) else (e.stdout or '')
+        err = e.stderr.decode('utf-8', 'replace') if isinstance(e.stderr, bytes) else (e.stderr or '')
+        return subprocess.CompletedProcess(cmd, 124, out, err + f'\ncarkit: stopped after {timeout} s')
 RESERVED = {'project', 'source', 'materials', 'night', 'lamps', 'maker', 'wheel', 'credits', 'pictures', 'tools', 'gt3r', 'gt4r', 'model', 'dealer', 'engine'}
 SECTION_ORDER = ['car', 'body', 'powertrain', 'drivetrain', 'tires', 'sound', 'arcade', 'opponent', 'reference']
 
@@ -36,7 +75,7 @@ def load(project):
     f = R / 'car.toml'
     if not f.exists():
         die(f'{f} not found (carkit.py init first)')
-    s = tomllib.loads(f.read_text())
+    s = tomllib.loads(f.read_text(encoding='utf-8'))
     p = s.setdefault('project', {})
     p['dir'] = str(R)
     for k in ('mod', 'label', 'model', 'title'):
@@ -44,18 +83,21 @@ def load(project):
             die(f'[project] {k} is missing')
     s.setdefault('source', {})
     (R / 'work').mkdir(exist_ok=True)
-    (R / 'work/spec.json').write_text(json.dumps(s, indent=1))
+    (R / 'work/spec.json').write_text(json.dumps(s, indent=1), encoding='utf-8')
     return R, s
 
 
 def blender(R, script, timeout=3600):
-    cmd = LOW + ['timeout', str(timeout), BLENDER, '-b', '--factory-startup', '--python-exit-code', '1', '-t', '4', '--python', str(KIT / 'blender' / script),
+    cmd = [BLENDER, '-b', '--factory-startup', '--python-exit-code', '1', '-t', '4', '--python', str(KIT / 'blender' / script),
                  '--', str(R / 'work/spec.json')]
     log = R / 'work' / (Path(script).stem + '.log')
     print('carkit: running', script, '(log:', log, ')', flush=True)
-    with open(log, 'w') as lf:
-        rc = subprocess.run(cmd, stdout=lf, stderr=subprocess.STDOUT).returncode
-    tail = log.read_text(errors='replace').splitlines()
+    with open(log, 'w', encoding='utf-8') as lf:
+        try:
+            rc = run(cmd, timeout, stdout=lf, stderr=subprocess.STDOUT).returncode
+        except FileNotFoundError:
+            die(f'Blender not found ({BLENDER}): install it, or set BLENDER to its blender{EXE}')
+    tail = log.read_text(errors='replace', encoding='utf-8').splitlines()
     for line in tail:
         if line.startswith('carkit') or 'Error' in line or 'Traceback' in line:
             print('  ' + line)
@@ -211,7 +253,7 @@ def cmd_init(a):
     title = a.name or R.name.replace('-', ' ')
     base = re.sub(r'[^a-z0-9]+', '_', title.lower()).strip('_')
     model = re.sub(r'_(19|20)\d\d$', '', base)
-    (R / 'car.toml').write_text(TEMPLATE.format(title=title, mod=model, label=base[:24], model=model[:20], source=rel))
+    (R / 'car.toml').write_text(TEMPLATE.format(title=title, mod=model, label=base[:24], model=model[:20], source=rel.as_posix()), encoding='utf-8')
     print(R / 'car.toml', 'written; next: carkit.py inspect', R)
 
 
@@ -230,7 +272,7 @@ def cmd_inspect(a):
         x, y = (i % 2) * 480, (i // 2) * 500
         sheet.paste(im, (x, y + 20)); d.text((x + 6, y + 4), t, fill='black')
     sheet.save(I / 'views.png')
-    info = json.loads((R / 'work/inspection.json').read_text())
+    info = json.loads((R / 'work/inspection.json').read_text(encoding='utf-8'))
     print(f"carkit inspect: {len(info['objects'])} objects, {len(info['materials'])} materials, size {[round(x, 3) for x in info['size']]}")
     print('  look at', I / 'views.png', 'and', R / 'work/inspection.json')
     if info.get('asset'):
@@ -247,7 +289,7 @@ def cmd_prepare(a):
     if not (R / 'work/imported.blend').exists():
         die('run inspect first (work/imported.blend)')
     blender(R, 'prepare_body.py')
-    c = json.loads((R / 'work/conversion.json').read_text())
+    c = json.loads((R / 'work/conversion.json').read_text(encoding='utf-8'))
     print(f"carkit prepare: {c['tris']} triangles, rim {c['rim_tris']}; length {c['length_m']} m, width {c['width_m']} m, "
           f"height {c['height_m']} m; tracks {c['track_front_m']} / {c['track_rear_m']} m; tyre radius {c['tyre_radius_m']['fl']} m")
     print('  materials and roles:')
@@ -332,7 +374,7 @@ def lamp_shape(p):
 
 def cmd_lamps(a):
     R, s = load(a.project)
-    c = json.loads((R / 'work/conversion.json').read_text())
+    c = json.loads((R / 'work/conversion.json').read_text(encoding='utf-8'))
     f = R / 'work' / (c['files']['night'] or c['files']['day'])
 
     def rolefor(n):
@@ -499,12 +541,14 @@ GT_SIZES = {
 
 def font(size):
     from PIL import ImageFont
+    win = Path(os.environ.get('WINDIR', r'C:\Windows'), 'Fonts')
     for f in (os.environ.get('CARKIT_FONT', ''), '/usr/share/fonts/noto/NotoSans-Bold.ttf', '/usr/share/fonts/TTF/DejaVuSans-Bold.ttf',
-              '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'):
+              '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', win / 'segoeuib.ttf', win / 'arialbd.ttf',
+              '/System/Library/Fonts/Supplemental/Arial Bold.ttf'):
         if f and Path(f).exists():
-            return ImageFont.truetype(f, size)
+            return ImageFont.truetype(str(f), size)
     try:
-        path = subprocess.run(['fc-match', '-f', '%{file}', 'sans:bold'], capture_output=True, text=True).stdout.strip()
+        path = subprocess.run(['fc-match', '-f', '%{file}', 'sans:bold'], capture_output=True, text=True, encoding='utf-8').stdout.strip()
         return ImageFont.truetype(path, size)
     except Exception:
         return ImageFont.load_default(size)
@@ -651,7 +695,7 @@ def cmd_pictures(a):
                 bg.convert('RGB').save(G / f'{key}_background.png')
                 files['maker_background'] = f'{key}_background.png'
         out[game] = files
-    (W / 'pictures.json').write_text(json.dumps(out, indent=1))
+    (W / 'pictures.json').write_text(json.dumps(out, indent=1), encoding='utf-8')
     # one sheet to look at everything
     tiles = [(f'{g}/{f}', Image.open(W / g / f).convert('RGBA')) for g, fs in out.items() for f in fs.values()]
     sheet = Image.new('RGBA', (1300, 40 + sum(min(t.height, 460) + 30 for _, t in tiles[::2]) + 460), (120, 120, 120, 255))
@@ -694,8 +738,8 @@ def ini(sections):
 def cmd_package(a):
     R, s = load(a.project)
     P = s['project']; W = R / 'work'
-    c = json.loads((W / 'conversion.json').read_text())
-    pics = json.loads((W / 'pictures/pictures.json').read_text()) if (W / 'pictures/pictures.json').exists() else {}
+    c = json.loads((W / 'conversion.json').read_text(encoding='utf-8'))
+    pics = json.loads((W / 'pictures/pictures.json').read_text(encoding='utf-8')) if (W / 'pictures/pictures.json').exists() else {}
     if not pics:
         print('carkit package: no pictures yet (carkit.py pictures): packaging without them')
     mk, wh, cr = s.get('maker', {}), s.get('wheel', {}), s.get('credits', {})
@@ -719,7 +763,7 @@ def cmd_package(a):
             shutil.copy2(W / f['rim'], wp / 'models' / f['rim'])
             model['wheel'] = wh.get('label', P['model'] + '_rim')
             (wp / 'wheels' / f'{model["wheel"]}.ini').write_text(ini([('wheel', dict(label=model['wheel'], brand=wh.get('brand', 'Custom'),
-                                                                                         model=f'models/{f["rim"]}', for_sale='no'))]))
+                                                                                         model=f'models/{f["rim"]}', for_sale='no'))]), encoding='utf-8')
         model.update(s.get('model', {}))
         # the car file
         secs = []
@@ -748,7 +792,7 @@ def cmd_package(a):
                 if k in gp:
                     shutil.copy2(W / 'pictures' / game / gp[k], p / 'images' / gp[k]); dealer.setdefault(k, f'images/{gp[k]}')
         secs.append(('dealer', dealer))
-        (p / 'cars' / f'{P["label"]}.ini').write_text(f'; {P["title"]}: made with car-mod-kit (carkit)\n' + ini(secs))
+        (p / 'cars' / f'{P["label"]}.ini').write_text(f'; {P["title"]}: made with car-mod-kit (carkit)\n' + ini(secs), encoding='utf-8')
         # the maker
         if mk.get(game):
             (p / 'makers').mkdir(exist_ok=True)
@@ -762,15 +806,15 @@ def cmd_package(a):
                 n = gp.get(f'maker_{k}')
                 if n:
                     (p / 'images').mkdir(exist_ok=True); shutil.copy2(W / 'pictures' / game / n, p / 'images' / n); m[k] = f'images/{n}'
-            (p / 'makers' / f'{mk["key"]}.ini').write_text(ini([('maker', m)]))
+            (p / 'makers' / f'{mk["key"]}.ini').write_text(ini([('maker', m)]), encoding='utf-8')
         readme = cr.get('readme', P['title'])
         if game == 'gt4r' and wp != p:
             readme += f'\nGT4R needs BOTH {p.name} and {wp.name} enabled.\n'
         # GT3R keeps the rim in the car's own folder (wp == p): only one mod.ini, named for the car
         for q, nm in ((p, P['title']),) + (((wp, P['title'] + ' rims'),) if wp != p else ()):
             q.joinpath('mod.ini').write_text(ini([('mod', dict(name=nm, version=cr.get('version', '1.0'), author=cr.get('author', 'sxdot'),
-                                                               description=cr.get('description', P['title']), priority=10))]))
-            q.joinpath('README.txt').write_text(readme)
+                                                               description=cr.get('description', P['title']), priority=10))]), encoding='utf-8')
+            q.joinpath('README.txt').write_text(readme, encoding='utf-8')
             for f in cr.get('files', []):   # [credits] files: e.g. a model site's own readme that must travel with it
                 shutil.copy2(R / f, q / Path(f).name)
         if wp != p and not any((wp / 'models').iterdir()):
@@ -782,7 +826,7 @@ def cmd_package(a):
                     zf.write(path, path.relative_to(G))
         zips.append(z)
         print(f'carkit package: {z} ({z.stat().st_size // 1024} KiB)')
-    (R / 'README.txt').write_text(cr.get('readme', P['title']))
+    (R / 'README.txt').write_text(cr.get('readme', P['title']), encoding='utf-8')
     prev = R / 'previews'
     if prev.exists() and any(prev.glob('final-*.png')):
         w = R / 'dist/website-previews'; w.mkdir(exist_ok=True)
@@ -832,13 +876,13 @@ def fit_top_speed(R, s, T, powertrain, target, area):
         print('carkit curve: the top speed needs gt3tool and the GT3 disc ([tools] gt3tool, iso3)'); return None
     tmp = R / 'work/curve-fit'
     shutil.rmtree(tmp, ignore_errors=True); shutil.copytree(src, tmp)
-    base = set_ini((tmp / 'cars' / name).read_text(), 'powertrain', powertrain)
+    base = set_ini((tmp / 'cars' / name).read_text(encoding='utf-8'), 'powertrain', powertrain)
     seen = {}
 
     def run(c):   # c: the drag coefficient in hundredths, the game's own step
         if c not in seen:
-            (tmp / 'cars' / name).write_text(set_ini(base, 'body', dict(cd=f'{c / 100:.2f}', frontal_area_m2=area)))
-            r = subprocess.run(LOW + ['timeout', '600', str(T['gt3tool']), 'modcar', str(T['iso3']), str(tmp)], capture_output=True, text=True)
+            (tmp / 'cars' / name).write_text(set_ini(base, 'body', dict(cd=f'{c / 100:.2f}', frontal_area_m2=area)), encoding='utf-8')
+            r = run([T['gt3tool'], 'modcar', T['iso3'], tmp], 600, capture_output=True, text=True)
             txt = r.stdout + r.stderr
             m = re.search(r'top speed\s+([\d.]+) km/h', txt)
             if not m:
@@ -879,8 +923,8 @@ def cmd_curve(a):
         print(f'carkit curve: GT4R ran {a.gt4r_kmh:g} km/h at cd {cd:.2f}; for {target} km/h its cd is about {new:.2f}')
         if a.write:
             f = R / 'car.toml'; shutil.copy2(f, R / 'work/car.toml.before-curve')
-            txt = set_toml(f.read_text(), 'gt4r.body', 'cd', f'{new:.2f}', f'for {target} km/h on GT4R\'s test course (carkit.py curve --gt4r-kmh)')
-            tomllib.loads(txt); f.write_text(txt); print('carkit curve: written to car.toml. Run package, then measure again')
+            txt = set_toml(f.read_text(encoding='utf-8'), 'gt4r.body', 'cd', f'{new:.2f}', f'for {target} km/h on GT4R\'s test course (carkit.py curve --gt4r-kmh)')
+            tomllib.loads(txt); f.write_text(txt, encoding='utf-8'); print('carkit curve: written to car.toml. Run package, then measure again')
         return
     e = s.get('engine')
     if not e:
@@ -943,7 +987,7 @@ def cmd_curve(a):
             print('carkit curve: the top speed needs [engine] frontal_area_m2, or [body] width_mm and height_mm')
     if not a.write:
         print('carkit curve: nothing written; add --write to put these in car.toml'); return
-    f = R / 'car.toml'; txt = f.read_text()
+    f = R / 'car.toml'; txt = f.read_text(encoding='utf-8')
     txt = set_toml(txt, 'powertrain', 'curve', f'"{curve}"', 'carkit.py curve, from [engine]')
     txt = set_toml(txt, 'powertrain', 'max_rpm', pt['max_rpm'])
     if 'idle_rpm' in pt:
@@ -952,7 +996,7 @@ def cmd_curve(a):
         txt = set_toml(txt, 'body', 'cd', f'{cd:.2f}', f'fitted by carkit.py curve: {target} km/h in GT3\'s top-speed test')
         txt = set_toml(txt, 'body', 'frontal_area_m2', area)
     tomllib.loads(txt)
-    shutil.copy2(f, R / 'work/car.toml.before-curve'); f.write_text(txt)
+    shutil.copy2(f, R / 'work/car.toml.before-curve'); f.write_text(txt, encoding='utf-8')
     print('carkit curve: written to car.toml (the old one: work/car.toml.before-curve). Run package and check next')
 
 
@@ -963,12 +1007,18 @@ def disc_tools(s):
     # this machine's: the newest upstream nightly of each game, unpacked in test-builds/upstream-nightlies/<game>/ with a
     # `current` link to it (gh release download nightly -R matt-pulsipher/GT3-revisited / GT4-revisited)
     home = Path.home() / 'Projects/test-builds/upstream-nightlies'
-    gt3tool = Path(t.get('gt3tool', home / 'gt3r/current/bin/gt3tool')).expanduser()
+    def tool(name, game):   # [tools] <name>, else $GT3TOOL / $GT4TOOL, else on the PATH, else this machine's nightly
+        if name in t:
+            return Path(t[name]).expanduser()
+        if os.environ.get(name.upper()):
+            return Path(os.environ[name.upper()]).expanduser()
+        return Path(shutil.which(name) or home / f'{game}/current/bin/{name}{EXE}')
+    gt3tool = tool('gt3tool', 'gt3r')
     ring_tool = Path.home() / 'Projects/test-builds/gt3r-test-mod-features/gt3r-test-mod-features-linux-x86_64/bin/gt3tool'
     needs_ring = {g: lamps_need_ring_build({**s.get('lamps', {}), **s.get(g, {}).get('lamps', {})}) for g in ('gt3r', 'gt4r')}
     if needs_ring['gt3r'] and 'gt3tool' not in t and not reads_rings(gt3tool) and ring_tool.exists():
         gt3tool = ring_tool  # the car's lamps use ring / glow: check with a build that reads them
-    gt4tool = Path(t.get('gt4tool', home / 'gt4r/current/bin/gt4tool')).expanduser()
+    gt4tool = tool('gt4tool', 'gt4r')
     iso3 = Path(t.get('iso3', os.environ.get('GT3_ISO', Path.home() / 'Games/Gran Turismo 3 - A-Spec (USA) (v1.10)/Gran Turismo 3 - A-Spec (USA) (v1.10).iso'))).expanduser()
     iso4 = Path(t.get('iso4', os.environ.get('GT4_ISO', Path.home() / 'Downloads/Compressed/Gran Turismo 4 (USA, Canada) (v1.01).iso'))).expanduser()
     return dict(gt3tool=gt3tool, gt4tool=gt4tool, iso3=iso3, iso4=iso4), needs_ring
@@ -986,9 +1036,9 @@ def cmd_check(a):
             print(f'carkit check: skipped {tool}: it predates ring / glow lamps, which this car uses (set [tools] {tool.name} to a newer build,'
                   f' or write that game\'s lamps without them in [[{"gt3r" if tool == gt3tool else "gt4r"}.lamps.*]])'); ok = False; continue
         print(f'carkit check: {tool.name} modcar', flush=True)
-        r = subprocess.run(LOW + ['timeout', '600', str(tool), 'modcar', str(iso), str(arg)], capture_output=True, text=True)
+        r = run([tool, 'modcar', iso, arg], 600, capture_output=True, text=True)
         txt = r.stdout + r.stderr
-        (R / 'work' / f'check-{tool.name}.log').write_text(txt)
+        (R / 'work' / f'check-{tool.name}.log').write_text(txt, encoding='utf-8')
         print('\n'.join('  ' + l for l in txt.splitlines()[-40:]))
         if r.returncode != 0 or re.search(r'\b(error|fail)|not loaded', txt, re.I):
             ok = False

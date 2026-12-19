@@ -4,8 +4,10 @@
 agent to run step by step: each step prints what to check and writes JSON and pictures to look at. It replaces copying
 and editing the Ferrari's scripts by hand.
 
-Needs: Blender 4.x/5.x on `PATH` (or `BLENDER=`), Python 3.11+ with Pillow and NumPy. Every Blender job runs at
-`nice 19` / `ionice idle` with 4 threads, one at a time.
+Needs: Blender 4.x/5.x on `PATH` (or `BLENDER=`), Python 3.11+ with Pillow and NumPy. Every Blender job runs with
+4 threads, one at a time; on Linux at `nice 19` / `ionice idle` too.
+
+Works on Linux and Windows (see [On Windows](#on-windows)).
 
 ```bash
 K=~/Projects/car-mod-kit/carkit/carkit.py
@@ -90,11 +92,41 @@ python3 -I $K check    ~/Projects/Maker-Model-Year
    the look. `--no-render` only remakes the sizes.
 7. **package** builds `gt3r/` and `gt4r/` (car, wheels pack for GT4R, maker, images, mod.ini, README) and the ZIPs
    in `dist/`. In-game screenshots named `previews/final-*.png` are copied to `dist/website-previews/`.
-8. **check** runs `gt3tool modcar` and `gt4tool modcar` (paths in `[tools]`: `gt3tool`, `gt4tool`, `iso3`, `iso4`;
-   the defaults are this machine's).
+8. **check** runs `gt3tool modcar` and `gt4tool modcar`. The tools: `[tools] gt3tool` / `gt4tool`, else the
+   `GT3TOOL` / `GT4TOOL` environment variables, else `gt3tool` / `gt4tool` on `PATH`, else the kit author's own folders.
+   The discs: `[tools] iso3` / `iso4`, else `GT3_ISO` / `GT4_ISO`.
 
 Then do in-game screenshots (the per-car `tools/shots.sh`, as in `../reference/ferrari-288-gto/shots.sh`) and the
 upload (`../AGENT_UPLOAD.md`). carkit does not take in-game screenshots or upload.
+
+## On Windows
+
+The same commands, with `py -3 -I` (or `python -I`) for `python3 -I`, in PowerShell or cmd:
+
+```powershell
+$K = "C:\mods\car-mod-kit\carkit\carkit.py"
+py -3 -I $K init    C:\mods\cars\Maker-Model-Year --source $HOME\Downloads\model.glb --name "Maker Model 1999"
+py -3 -I $K inspect C:\mods\cars\Maker-Model-Year
+```
+
+- **Blender**: carkit finds the newest Blender installed under `C:\Program Files\Blender Foundation\` (or Steam's),
+  or the one on `PATH`. Otherwise set `BLENDER` to its `blender.exe`. Python 3.11 or newer (`py -3 -m pip install pillow numpy`).
+- **gt3tool / gt4tool**: `gt3tool.exe` and `gt4tool.exe` come in the games' Windows downloads (the `nightly` release's
+  `gt3r-windows-x64.zip` and `gt4r-windows-x64.zip`). Point carkit at them and at your discs in `car.toml`, with
+  single-quoted TOML strings so backslashes stay as written:
+
+  ```toml
+  [tools]
+  gt3tool = 'C:\mods\tools\gt3r\gt3tool.exe'
+  gt4tool = 'C:\mods\tools\gt4r\gt4tool.exe'
+  iso3 = 'D:\discs\Gran Turismo 3 - A-Spec (USA).iso'
+  iso4 = 'D:\discs\Gran Turismo 4 (USA).iso'
+  ```
+
+  (or set `GT3TOOL`, `GT4TOOL`, `GT3_ISO`, `GT4_ISO`). Paths carkit writes itself use forward slashes, which Windows reads too.
+- Blender and the game tools run at normal priority on Windows (`nice` and `ionice` are Linux's), still with 4 threads
+  and a time limit: a job that runs too long is stopped and reported.
+- The games' mods folders are `%APPDATA%\GT3Revisited\GT3Revisited\mods` and `%APPDATA%\GT4Revisited\GT4Revisited\mods`.
 
 ## Torque curve and top speed
 

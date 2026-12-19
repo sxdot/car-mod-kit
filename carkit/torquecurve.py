@@ -161,7 +161,7 @@ def disc_curve(ref, gt3tool='gt3tool', gt4tool='gt4tool', iso3=None, iso4=None):
     if not iso or not Path(iso).exists():
         raise CurveError(f'like = "{ref}": the {game.upper()} disc image is missing ({iso})')
     cmd = [str(gt3tool), 'car', str(iso), label] if game == 'gt3' else [str(gt4tool), 'cardb', str(iso), label, 'curve']
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+    r = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=120)
     out = r.stdout + r.stderr
     if game == 'gt3':   # Curve    1000:30.1 ... (kgf.m)
         m = re.search(r'^Curve\s+(.+)$', out, re.M)
@@ -202,7 +202,7 @@ def report(pts):
 
 def default_tools():
     h = Path.home()
-    return dict(gt3tool='gt3tool', gt4tool='gt4tool',
+    return dict(gt3tool=os.environ.get('GT3TOOL', 'gt3tool'), gt4tool=os.environ.get('GT4TOOL', 'gt4tool'),
                 iso3=os.environ.get('GT3_ISO', h / 'Games/Gran Turismo 3 - A-Spec (USA) (v1.10)/Gran Turismo 3 - A-Spec (USA) (v1.10).iso'),
                 iso4=os.environ.get('GT4_ISO', h / 'Downloads/Compressed/Gran Turismo 4 (USA, Canada) (v1.01).iso'))
 

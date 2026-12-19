@@ -2,9 +2,10 @@
 # so the front can be told, and save work/imported.blend for prepare_body.py.
 # Run by carkit.py: blender -b --factory-startup -t 4 --python inspect_model.py -- work/spec.json
 import bpy, json, math, os, pathlib, sys
+sys.stdout.reconfigure(errors="replace"); sys.stderr.reconfigure(errors="replace")   # a Windows log file takes only its code page
 from mathutils import Vector
 
-spec = json.loads(pathlib.Path(sys.argv[sys.argv.index('--') + 1]).read_text())
+spec = json.loads(pathlib.Path(sys.argv[sys.argv.index('--') + 1]).read_text(encoding='utf-8'))
 R = pathlib.Path(spec['project']['dir']); W = R / 'work'; W.mkdir(exist_ok=True)
 src = R / spec['source']['file']
 ext = src.suffix.lower()
@@ -61,7 +62,7 @@ if ext in ('.glb', '.gltf'):
         info['asset'] = j.get('asset')
     except Exception as e:
         info['asset'] = f'not read: {e}'
-(W / 'inspection.json').write_text(json.dumps(info, indent=1))
+(W / 'inspection.json').write_text(json.dumps(info, indent=1), encoding='utf-8')
 
 # four orthographic views (top, +Y, -Y, +X), Cycles at few samples, 4 threads
 O = W / 'inspect'; O.mkdir(exist_ok=True)
