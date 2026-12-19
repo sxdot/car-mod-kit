@@ -47,7 +47,8 @@ a Ferrari 288 GTO and an LB-Works F40: see the Cars section of [gtmods.site](htt
 ## How a car mod is laid out
 
 A car mod is a folder with a `mod.ini`, placed in the game's `mods` folder (on Linux
-`~/.local/share/GT3Revisited/GT3Revisited/mods` and `~/.local/share/GT4Revisited/GT4Revisited/mods`), or
+`~/.local/share/GT3Revisited/GT3Revisited/mods` and `~/.local/share/GT4Revisited/GT4Revisited/mods`, on Windows
+`%APPDATA%\GT3Revisited\GT3Revisited\mods` and `%APPDATA%\GT4Revisited\GT4Revisited\mods`), or
 installed by GT Mod Manager.
 
 ```
@@ -120,8 +121,12 @@ The example scripts in [`reference/ferrari-288-gto/`](reference/ferrari-288-gto)
 (`R = ...`) and the disc paths: change those to yours. Each is short and commented; between them they handle a
 model with pop-up headlamps, separate lamp parts and a multi-material rim.
 
-**Be kind to your computer.** Run heavy jobs at low priority with a few threads, one at a time:
+**Be kind to your computer.** Run heavy jobs with a few threads, one at a time: on Linux at low priority,
 `nice -n 19 ionice -c 3 blender -b -t 4 --python tools/prepare.py`, and Cycles with a fixed thread count.
+
+**On Windows**, carkit, `dealer_pictures.py` and `gtmods_upload.py` work the same way: use `py -3 -I` for `python3 -I`,
+and see [carkit/README.md](carkit/README.md#on-windows) for Blender, `gt3tool.exe` / `gt4tool.exe` and the disc paths.
+The reference scripts' `.sh` files are bash: run them in Git Bash or WSL, or have your agent port them.
 
 ## Testing with the game tools
 
@@ -256,6 +261,7 @@ docs/GT3R_VS_GT4R.md            GT3R vs GT4R differences
 AGENT_PROMPT.md                 the recipe (for an AI agent, or by hand)
 AGENT_UPLOAD.md                 the upload rules the recipe's agent follows
 gtmods_upload.py                the gtmods.site uploader
+dealer_pictures.py              dealer and maker pictures for a car mod made by hand (render, install, sheet)
 reference/ferrari-288-gto/      a worked example
   inspect.py                    import the source; list parts, materials and textures
   textures.py                   source textures -> game PNGs

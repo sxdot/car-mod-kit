@@ -4,12 +4,13 @@
 # game-sized pictures from them.
 # Run by carkit.py: blender -b --factory-startup -t 4 --python render_pictures.py -- work/spec.json
 import bpy, json, math, os, pathlib, sys
+sys.stdout.reconfigure(errors="replace"); sys.stderr.reconfigure(errors="replace")   # a Windows log file takes only its code page
 from mathutils import Vector
 
-spec = json.loads(pathlib.Path(sys.argv[sys.argv.index('--') + 1]).read_text())
+spec = json.loads(pathlib.Path(sys.argv[sys.argv.index('--') + 1]).read_text(encoding='utf-8'))
 P = spec['project']; PIC = spec.get('pictures', {})
 R = pathlib.Path(P['dir']); W = R / 'work'; O = W / 'pictures'; O.mkdir(exist_ok=True)
-conv = json.loads((W / 'conversion.json').read_text())
+conv = json.loads((W / 'conversion.json').read_text(encoding='utf-8'))
 MODEL = P['model']
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -55,7 +56,7 @@ wheels = []
 for k, g in conv['hubs_gltf'].items():
     hub = gl2bl(g); tr = conv['tyre_radius_m'][k]; tw = conv['tyre_width_m'][k]
     left = hub.x > 0
-    rr = rim_r or tr * 0.65
+    rr = (rim_r.get(k) if isinstance(rim_r, dict) else rim_r) or tr * 0.65  # one radius, or one per wheel
     if conv['files'].get('rim'):
         objs = imp(W / conv['files']['rim'])
         root = [o for o in objs if o.parent is None]

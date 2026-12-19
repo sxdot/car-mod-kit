@@ -9,10 +9,11 @@
 #   - leaves one UV set per mesh.
 # Run by carkit.py: blender -b --factory-startup -t 4 --python prepare_body.py -- work/spec.json
 import bpy, bmesh, json, math, os, pathlib, re, sys
+sys.stdout.reconfigure(errors="replace"); sys.stderr.reconfigure(errors="replace")   # a Windows log file takes only its code page
 import numpy as np
 from mathutils import Matrix, Vector
 
-spec = json.loads(pathlib.Path(sys.argv[sys.argv.index('--') + 1]).read_text())
+spec = json.loads(pathlib.Path(sys.argv[sys.argv.index('--') + 1]).read_text(encoding='utf-8'))
 P, S = spec['project'], spec['source']
 R = pathlib.Path(P['dir']); W = R / 'work'; TEX = R / 'textures'; TEX.mkdir(exist_ok=True)
 MODEL = P['model']
@@ -345,7 +346,7 @@ info = dict(scale=scale, wheelbase_m=S['wheelbase_m'],
             rim_tris=sum(len(p.vertices) - 2 for p in rim.data.polygons) if rim else 0,
             materials={m: role(m) for m in mats}, files=dict(day=MODEL + '.glb', night=night_file, rim=MODEL + '_rim.glb' if rim else None),
             problems=problems)
-(W / 'conversion.json').write_text(json.dumps(info, indent=1))
+(W / 'conversion.json').write_text(json.dumps(info, indent=1), encoding='utf-8')
 for p in problems:
     print('carkit prepare: PROBLEM', p)
 print('carkit prepare: done', W / 'conversion.json')
