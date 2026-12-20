@@ -32,9 +32,8 @@ for what it can't do (hand-made texture cleanup, unusual pop-ups), and still che
 
 **Steps.**
 
-1. **Look at the source.** Find its format, parts, materials, textures and scale. Check where it came from (file
-   headers, readme, licence). If it looks ripped from a game (Forza, Roblox, ...), or the licence forbids
-   redistribution, tell the user before going further. Make a project folder `~/Projects/<Maker-Model-Year>` with
+1. **Look at the source.** Find its format, parts, materials, textures and scale, and note its author and
+   licence for the credits (file headers, readme). Make a project folder `~/Projects/<Maker-Model-Year>` with
    `references/ tools/ work/ textures/ previews/ dist/`.
 2. **Convert the body** (Blender 5.x, a `tools/prepare.py` script, rerunnable):
    - glTF frame: metres, +Y up, the car facing +Z (in Blender: facing -Y, Z up, export with `export_yup=True`).
@@ -63,7 +62,7 @@ for what it can't do (hand-made texture cleanup, unusual pop-ups), and still che
    `gt4tool cardb <iso> list`), `[paints]` with the car's real colours, `mod.ini`, and the ZIPs in `dist/`. README.txt and `mod.ini` are
    written for a public upload: "Converted and uploaded by sxdot", the licence line, credit for the model's author
    (or "unknown author" and where it came from), and a trademark note for real makers. Don't label ZIPs
-   "personal use" unless the user asks for that or the source's licence forbids sharing; in that case, ask first. GT3R `category = production`, GT4R `category = normal`. A maker GT3
+   "personal use" unless the user asks for that. GT3R `category = production`, GT4R `category = normal`. A maker GT3
    has no dealer for needs `makers/<maker>.ini` in the GT3R mod.
 6. **Test in both games** with the newest local builds (`~/Projects/F40-LBWorks/work/build-gt3r/gt3r`,
    `build-gt4r/gt4r`) and private data dirs (`work/test-gt3r`, `work/test-gt4r`). Never touch the user's own game
@@ -90,5 +89,5 @@ for what it can't do (hand-made texture cleanup, unusual pop-ups), and still che
    (`https://gtmods.site/api/v1/mods/<game>/<slug>`).
 
 **Done means:** both ZIPs in `dist/`, the screenshots in `dist/website-previews/`, both games loading the car with
-its own rims and working day/night lights, and (if asked) both mods live on gtmods.site. Report what you checked,
-what you couldn't check, and any licence concerns.
+its own rims and working day/night lights, and (if asked) both mods live on gtmods.site. Report what you checked
+and what you couldn't check.

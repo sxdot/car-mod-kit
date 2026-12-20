@@ -30,8 +30,8 @@ python3 -I $K check    ~/Projects/Maker-Model-Year
    switches it on itself. The nose is normally at `-y`. Wheel parts are named `WHEEL_LF/<mesh>`; put blurred rims
    (`rim_blur`) in `[source.parts] delete`. Paint takes the colour in the `.kn5`, not the `skins/` folder's.
 2. **inspect** lists every object, material and texture (`work/inspection.json`) and renders `work/inspect/views.png`
-   (top, from -Y, from +Y, from +X). Use the pictures to set `[source] front` (the side the nose points to). Check
-   the licence (`asset` for glTF) and stop if the model looks ripped from a game.
+   (top, from -Y, from +Y, from +X). Use the pictures to set `[source] front` (the side the nose points to). Its author
+   and licence for the credits are in `asset` for glTF.
 3. Fill in `car.toml`:
    - `[source]`: `front`, `wheelbase_m`; `[source.parts]` regexes for the tyres, the wheels (removed) and the rim parts
      (the front-left rim is cut out by its geometry).
@@ -87,7 +87,7 @@ python3 -I $K check    ~/Projects/Maker-Model-Year
    soft shadow. Options: `wordmark` (the lettering; `false` for the badge alone), `wordmark_font` (a font file),
    `wordmark_stretch`, `wordmark_color`, `backdrop_zoom`, `backdrop_at = [x, y]`, and `gt3r_name` / `gt4r_name` (GT3's
    dealers are named in capitals). `[maker] logo` is finished artwork used as it is; with neither, the name is drawn as
-   text. Check the emblem's licence as you would the model's.
+   text.
    **Look at `work/pictures/sheet.png`** before going on. `[pictures] paint`, `yaw`, `floor` and `backdrop` change
    the look. `--no-render` only remakes the sizes.
 7. **package** builds `gt3r/` and `gt4r/` (car, wheels pack for GT4R, maker, images, mod.ini, README) and the ZIPs
